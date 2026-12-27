@@ -37,7 +37,7 @@ import {
   X
 } from "lucide-react";
 import CarsDemo from "./cars-demo";
-import Awards from "./awards";
+import Achievements from "./achievements";
 import GuardDemo from "./guard-demo";
 import { STATIONS, type Insets, type StationId } from "./stations";
 
@@ -167,7 +167,7 @@ const headings: Record<StationId, { eyebrow: string; title: string }> = {
   skills: { eyebrow: "TECHNICAL EXPERTISE", title: "Skills & Technologies" },
   projects: { eyebrow: "MY WORK", title: "Featured Projects" },
   experience: { eyebrow: "MY PROFESSIONAL BACKGROUND", title: "Experience & Training" },
-  awards: { eyebrow: "AWARDS", title: "Awards & Leadership" },
+  achievements: { eyebrow: "ACHIEVEMENTS", title: "Achievements & Leadership" },
   resume: { eyebrow: "RESUME", title: "The short version" },
   contact: { eyebrow: "HAVE A ROLE OR PROJECT IN MIND?", title: "Let's build something useful." }
 };
@@ -203,13 +203,13 @@ function layoutFor(width: number, height: number, open: boolean, focused: boolea
 
   if (compact && tall) {
     insets = open
-      ? { top: 62, right: 0, bottom: height * 0.68, left: 0 }
-      : { top: focused ? 80 : 196, right: 4, bottom: 108, left: 4 };
+      ? { top: 96, right: 0, bottom: height * 0.68, left: 0 }
+      : { top: focused ? 112 : 228, right: 4, bottom: 108, left: 4 };
   } else {
     const short = height < 560;
     const panel = open ? Math.min(560, width * 0.48) : 0;
     insets = {
-      top: short ? 56 : 84,
+      top: short ? 70 : 104,
       right: panel || 12,
       bottom: short ? 52 : open ? 40 : 112,
       left: 12
@@ -367,10 +367,10 @@ function SectionBody({
         <>
           <div className="about-top">
             <div className="about-photo-frame">
-              <Image src="/profile.jpg.png" alt="Vamsi Krishna" width={360} height={360} className="about-photo" />
+              <Image src="/profile.jpg.png" alt="Vamsi Krishna Singuru" width={360} height={360} className="about-photo" />
             </div>
             <div>
-              <strong className="about-name">VAMSI KRISHNA</strong>
+              <strong className="about-name">VAMSI KRISHNA SINGURU</strong>
               <small className="about-role">PYTHON DEVELOPER · CS GRADUATE</small>
             </div>
           </div>
@@ -530,8 +530,8 @@ function SectionBody({
         </div>
       );
 
-    case "awards":
-      return <Awards open={open} still={still} />;
+    case "achievements":
+      return <Achievements open={open} still={still} />;
 
     case "resume":
       return (
@@ -700,10 +700,16 @@ export default function Portfolio() {
       )}
 
       <header className="topbar">
-        <button type="button" className="brand" onClick={() => { setFocus(null); if (active) close(); }}>
-          <strong>VAMSI KRISHNA</strong>
-          <small>PYTHON FULL STACK DEVELOPER</small>
-        </button>
+        <div className="brand">
+          <button type="button" className="brand-home" onClick={() => { setFocus(null); if (active) close(); }}>
+            <strong>VAMSI KRISHNA SINGURU</strong>
+            <small>PYTHON FULL STACK DEVELOPER</small>
+          </button>
+          <p className="brand-contact">
+            <a href={`mailto:${email}`}>Mail: {email}</a>
+            <a href={`tel:${phone}`}>Phone: {phoneText}</a>
+          </p>
+        </div>
 
         <nav className="nav" aria-label="Sections">
           {STATIONS.map(s => (

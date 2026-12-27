@@ -1,6 +1,6 @@
 "use client";
 
-// The 3D award in the Awards section. Drag it sideways to spin it.
+// The 3D award in the Achievements section. Drag it sideways to spin it.
 
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";

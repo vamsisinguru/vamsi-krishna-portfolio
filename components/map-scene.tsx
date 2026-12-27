@@ -47,7 +47,7 @@ function computeView(
     const [u, v] = tall ? s.tall : s.wide;
     for (const du of [-half, half]) {
       points.push(toWorld(u + du, v + 3, 0));
-      points.push(toWorld(u + du * 0.7, v - 0.6, 3.4));
+      points.push(toWorld(u + du * 0.7, v - 0.6, 4));
     }
   });
 
@@ -111,6 +111,8 @@ function CameraRig({
   const size = useThree(s => s.size);
   const goal = computeView(focus, insets, tall, size.width, size.height, 24);
   const now = useRef<ReturnType<typeof computeView> | null>(null);
+  const born = useRef<number | null>(null);
+  const turn = useRef({ x: 0, y: 0 });
 
   useFrame((state, delta) => {
     if (!now.current) {
@@ -128,12 +130,19 @@ function CameraRig({
     c.offsetY += (goal.offsetY - c.offsetY) * k;
 
     const camera = state.camera as THREE.PerspectiveCamera;
-    const sway = still || tall ? 0 : c.distance * 0.014;
-    camera.position
-      .copy(c.target)
-      .addScaledVector(DIR, c.distance)
-      .addScaledVector(RIGHT, state.pointer.x * sway)
-      .addScaledVector(UP, state.pointer.y * sway * 0.6);
+    const time = state.clock.elapsedTime;
+    born.current ??= time;
+    const intro = still ? 0 : Math.pow(1 - Math.min((time - born.current) / 2.6, 1), 3);
+    // Phones sway gently by themselves; on laptops the mouse turns the map.
+    const wantX = still ? 0 : tall ? Math.sin(time * 0.35) * 0.55 : state.pointer.x;
+    const wantY = still || tall ? 0 : state.pointer.y;
+    turn.current.x += (wantX - turn.current.x) * k;
+    turn.current.y += (wantY - turn.current.y) * k;
+    const amount = focus ? 0.5 : 1;
+    const dir = DIR.clone()
+      .applyAxisAngle(RIGHT, turn.current.y * 0.07 * amount - intro * 0.35)
+      .applyAxisAngle(THREE.Object3D.DEFAULT_UP, turn.current.x * 0.13 * amount + intro * 0.7);
+    camera.position.copy(c.target).addScaledVector(dir, c.distance);
     camera.lookAt(c.target);
     camera.setViewOffset(
       size.width,
@@ -213,7 +222,7 @@ function drawLabel(ctx: CanvasRenderingContext2D, text: string) {
   ctx.clearRect(0, 0, 768, 160);
   ctx.fillStyle = "#ffffff";
   ctx.strokeStyle = "#ffffff";
-  ctx.font = "800 68px Manrope, Arial, sans-serif";
+  ctx.font = `800 ${text.length > 9 ? 60 : 68}px Manrope, Arial, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.letterSpacing = "5px";
@@ -256,6 +265,7 @@ const mat = {
   dark: new THREE.MeshStandardMaterial({ color: "#28313d", metalness: 0.65, roughness: 0.38 }),
   body: new THREE.MeshStandardMaterial({ color: "#404d5e", metalness: 0.55, roughness: 0.42 }),
   steel: new THREE.MeshStandardMaterial({ color: "#c3ccd4", metalness: 0.7, roughness: 0.32 }),
+  deck: new THREE.MeshStandardMaterial({ color: "#2b3a4c", metalness: 0.45, roughness: 0.5 }),
   glow: new THREE.MeshBasicMaterial({ color: ACCENT, toneMapped: false }),
   dim: new THREE.MeshBasicMaterial({ color: "#1d5a66", toneMapped: false }),
   white: new THREE.MeshBasicMaterial({ color: "#e6ffff", toneMapped: false }),
@@ -352,23 +362,82 @@ function useTick(still: boolean, update: (t: number) => void) {
 
 /* ---------- the seven objects ---------- */
 
-function Person({ at, seated = false }: { at: Vec; seated?: boolean }) {
+const human = (color: string, roughness = 0.75) =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
+
+const look = {
+  skin: human("#c98d62", 0.6),
+  hair: human("#1a120d", 0.85),
+  shirt: human("#a9cdf0"),
+  jeans: human("#2f4468"),
+  shoe: human("#17120f", 0.5),
+  eye: human("#120c08", 0.3)
+};
+
+// One arm, hinged at the shoulder. A waving arm swings from side to side.
+function Arm({ side, wave, seated, still }: { side: number; wave: boolean; seated: boolean; still: boolean }) {
+  const arm = useRef<THREE.Group>(null);
+  useTick(still, t => {
+    if (arm.current && wave) arm.current.rotation.z = side * (2.45 + Math.sin(t * 6) * 0.28);
+  });
   return (
-    <group position={at}>
-      <mesh position={[0, seated ? 1.12 : 1.08, 0]} material={mat.steel}>
-        <capsuleGeometry args={[0.24, 0.45, 4, 12]} />
+    <group ref={arm} position={[side * 0.29, 1.3, 0]} rotation={[wave || !seated ? 0 : -0.7, 0, side * (wave ? 2.45 : 0.16)]}>
+      <mesh position={[0, -0.17, 0]} material={look.shirt}>
+        <capsuleGeometry args={[0.085, 0.24, 4, 10]} />
       </mesh>
-      <mesh position={[0, seated ? 1.72 : 1.68, 0]} material={mat.steel}>
-        <sphereGeometry args={[0.19, 20, 16]} />
+      <mesh position={[0, -0.43, 0]} material={look.skin}>
+        <capsuleGeometry args={[0.065, 0.18, 4, 10]} />
       </mesh>
+      <mesh position={[0, -0.6, 0]} material={look.skin}>
+        <sphereGeometry args={[0.085, 12, 10]} />
+      </mesh>
+    </group>
+  );
+}
+
+// A small person facing the visitor.
+function Person({ at, seated = false, wave = false, still }: { at: Vec; seated?: boolean; wave?: boolean; still: boolean }) {
+  return (
+    <group position={at} scale={1.15}>
+      <mesh position={[0, 1.07, 0]} scale={[1, 1, 0.72]} material={look.shirt}>
+        <capsuleGeometry args={[0.25, 0.32, 6, 16]} />
+      </mesh>
+      <Cyl args={[0.08, 0.09, 0.14]} at={[0, 1.47, 0]} m={look.skin} />
+      <group position={[0, 1.7, 0]}>
+        <mesh scale={[0.95, 1.08, 0.95]} material={look.skin}>
+          <sphereGeometry args={[0.21, 28, 22]} />
+        </mesh>
+        <mesh position={[0, 0.025, -0.012]} rotation={[-0.42, 0, 0]} material={look.hair}>
+          <sphereGeometry args={[0.232, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
+        </mesh>
+        {/* short beard around the chin */}
+        <mesh scale={[0.95, 1.08, 0.95]} material={look.hair}>
+          <sphereGeometry args={[0.216, 24, 12, Math.PI * 0.08, Math.PI * 0.84, Math.PI * 0.66, Math.PI * 0.34]} />
+        </mesh>
+        {[-0.072, 0.072].map(x => (
+          <mesh key={x} position={[x, 0.015, 0.193]} material={look.eye}>
+            <sphereGeometry args={[0.022, 10, 8]} />
+          </mesh>
+        ))}
+        <mesh position={[0, -0.04, 0.205]} material={look.skin}>
+          <sphereGeometry args={[0.032, 10, 8]} />
+        </mesh>
+      </group>
+      {[-1, 1].map(side => (
+        <Arm key={side} side={side} wave={wave && side === 1} seated={seated} still={still} />
+      ))}
       {[-0.13, 0.13].map(x =>
         seated ? (
           <group key={x}>
-            <Box size={[0.17, 0.17, 0.62]} at={[x, 0.7, -0.26]} m={mat.body} />
-            <Box size={[0.16, 0.66, 0.16]} at={[x, 0.35, -0.52]} m={mat.body} />
+            <Box size={[0.19, 0.19, 0.6]} at={[x, 0.7, 0.22]} m={look.jeans} round={0.07} />
+            <Box size={[0.17, 0.62, 0.17]} at={[x, 0.39, 0.46]} m={look.jeans} round={0.06} />
+            <Box size={[0.19, 0.11, 0.3]} at={[x, 0.08, 0.52]} m={look.shoe} round={0.04} />
           </group>
         ) : (
-          <Box key={x} size={[0.17, 0.72, 0.18]} at={[x, 0.36, 0]} m={mat.body} />
+          <group key={x}>
+            <Box size={[0.2, 0.76, 0.21]} at={[x, 0.45, 0]} m={look.jeans} round={0.07} />
+            <Box size={[0.21, 0.12, 0.32]} at={[x, 0.06, 0.05]} m={look.shoe} round={0.04} />
+          </group>
         )
       )}
     </group>
@@ -376,10 +445,6 @@ function Person({ at, seated = false }: { at: Vec; seated?: boolean }) {
 }
 
 function AboutModel({ still }: { still: boolean }) {
-  const arms = useRef<THREE.Group>(null);
-  useTick(still, t => {
-    if (arms.current) arms.current.position.y = Math.sin(t * 9) * 0.025;
-  });
   return (
     <group>
       <Cyl args={[2.1, 2.2, 0.12, 48]} at={[0, 0.06, 0]} />
@@ -405,16 +470,12 @@ function AboutModel({ still }: { still: boolean }) {
         <Box size={[0.73, 0.5, 0.02]} at={[0, 0, 0.05]} m={mat.glow} />
       </group>
       <Box size={[0.9, 0.05, 0.35]} at={[0, 1.12, -0.28]} m={mat.glow} />
+      {/* the chair is turned towards the visitor */}
       <group position={[0, 0, 0.55]}>
-        <Box size={[0.75, 0.12, 0.7]} at={[0, 0.6, 0]} round={0.05} />
-        <Box size={[0.75, 0.9, 0.12]} at={[0, 1.1, 0.4]} round={0.05} />
-        <Cyl args={[0.07, 0.07, 0.5]} at={[0, 0.34, 0]} m={mat.steel} />
-        <Person at={[0, 0, 0.02]} seated />
-        <group ref={arms}>
-          {[-0.33, 0.33].map(x => (
-            <Box key={x} size={[0.12, 0.12, 0.62]} at={[x, 1.17, -0.33]} m={mat.steel} />
-          ))}
-        </group>
+        <Box size={[0.75, 0.12, 0.7]} at={[0, 0.54, 0]} round={0.05} />
+        <Box size={[0.75, 0.9, 0.12]} at={[0, 1.05, -0.38]} round={0.05} />
+        <Cyl args={[0.07, 0.07, 0.5]} at={[0, 0.3, 0]} m={mat.steel} />
+        <Person at={[0, -0.08, -0.04]} seated wave still={still} />
       </group>
     </group>
   );
@@ -508,7 +569,7 @@ function ProjectsModel({ still, selected }: { still: boolean; selected: number |
           <Box key={`${column}${z}`} size={[0.09, 0.09, 0.03]} at={[-1.14 + column * 1.45, 0.75, z + 0.42]} m={mat.glow} />
         ))}
       </group>
-      <Person at={[-1.75, 0, 1.55]} />
+      <Person at={[-1.95, 0, 1.55]} still={still} />
       <Box size={[0.1, 1.1, 0.1]} at={[-1.25, 0.55, 1.25]} m={mat.steel} />
       <Box size={[0.75, 0.5, 0.06]} at={[-1.25, 1.25, 1.22]} rotation={[-0.45, -0.5, 0]} m={mat.white} />
       <Glow size={2.4} at={[-1.3, 0.03, 1.4]} />
@@ -548,13 +609,13 @@ function ExperienceModel({ still }: { still: boolean }) {
           ))}
         </group>
       </group>
-      <Person at={[-1.9, 0, 0.9]} />
+      <Person at={[-1.95, 0, 0.95]} still={still} />
       <Glow size={4.6} at={[0, 0.03, 0]} opacity={0.28} />
     </group>
   );
 }
 
-function AwardsModel({ still }: { still: boolean }) {
+function AchievementsModel({ still }: { still: boolean }) {
   const cup = useRef<THREE.Group>(null);
   const halo = useRef<THREE.Group>(null);
   useTick(still, t => {
@@ -660,8 +721,21 @@ function ContactModel({ still }: { still: boolean }) {
 
 /* ---------- a station: object + floor pad + label + click area ---------- */
 
+const DECK = 0.55; // platform height
+
+function Platform() {
+  return (
+    <group position={[0, 0, 0.2]}>
+      <Box size={[5.3, DECK, 5.5]} at={[0, DECK / 2, 0]} m={mat.deck} round={0.12} />
+      <Box size={[4.9, 0.05, 0.05]} at={[0, DECK * 0.45, 2.76]} m={mat.glow} />
+      <Box size={[0.05, 0.05, 5.1]} at={[2.66, DECK * 0.45, 0]} m={mat.glow} />
+    </group>
+  );
+}
+
 function StationNode({
   station,
+  order,
   tall,
   still,
   highlighted,
@@ -670,6 +744,7 @@ function StationNode({
   children
 }: {
   station: Station;
+  order: number;
   tall: boolean;
   still: boolean;
   highlighted: boolean;
@@ -682,12 +757,17 @@ function StationNode({
   const labelMaterial = useRef<THREE.MeshBasicMaterial>(null);
   const pad = useRef<THREE.MeshBasicMaterial>(null);
   const object = useRef<THREE.Group>(null);
+  const rise = useRef<THREE.Group>(null);
+  const born = useRef<number | null>(null);
   const scale = tall ? 1.55 : 1.4;
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const k = still ? 1 : 1 - Math.exp(-8 * delta);
+    born.current ??= state.clock.elapsedTime;
+    const t = still ? 1 : THREE.MathUtils.clamp((state.clock.elapsedTime - born.current - 0.2 - order * 0.16) / 0.9, 0, 1);
+    if (rise.current) rise.current.position.y = -Math.pow(1 - t, 3) * 5;
     if (pad.current) pad.current.opacity += ((highlighted ? 0.5 : 0.04) - pad.current.opacity) * k;
-    if (object.current) object.current.position.y += ((highlighted ? 0.22 : 0) - object.current.position.y) * k;
+    if (object.current) object.current.position.y += (DECK + (highlighted ? 0.25 : 0) - object.current.position.y) * k;
     labelMaterial.current?.color.set(highlighted ? ACCENT : "#ffffff");
   });
 
@@ -705,12 +785,16 @@ function StationNode({
       }}
       onPointerOut={() => onHover(null)}
     >
-      <mesh position={[0, 0.02, 0.2]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[5.8, 6]} />
-        <meshBasicMaterial ref={pad} map={padTexture} color={ACCENT} transparent opacity={0.04} depthWrite={false} toneMapped={false} />
-      </mesh>
-      <group ref={object} scale={1.22}>
-        {children}
+      <Glow size={9} at={[0, 0.015, 0.2]} opacity={0.16} />
+      <group ref={rise}>
+        <Platform />
+        <mesh position={[0, DECK + 0.015, 0.2]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[4.9, 5.1]} />
+          <meshBasicMaterial ref={pad} map={padTexture} color={ACCENT} transparent opacity={0.04} depthWrite={false} toneMapped={false} />
+        </mesh>
+        <group ref={object} position={[0, DECK, 0]} scale={1.22}>
+          {children}
+        </group>
       </group>
       <mesh position={[0, 0.06, 3.8]} rotation={[-Math.PI / 2, 0, 0]} scale={scale}>
         <planeGeometry args={[5.3, 1.1]} />
@@ -849,8 +933,8 @@ export default function MapScene({
         return <ProjectsModel still={still} selected={active === "projects" ? project : null} />;
       case "experience":
         return <ExperienceModel still={still} />;
-      case "awards":
-        return <AwardsModel still={still} />;
+      case "achievements":
+        return <AchievementsModel still={still} />;
       case "resume":
         return <ResumeModel still={still} />;
       case "contact":
@@ -892,6 +976,7 @@ export default function MapScene({
             <Circuit end={toWorld(u, v)} index={i} highlighted={lit(station.id)} still={still} />
             <StationNode
               station={station}
+              order={i}
               tall={tall}
               still={still}
               highlighted={lit(station.id)}

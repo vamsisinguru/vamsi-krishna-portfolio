@@ -2,7 +2,7 @@ import dynamic from "next/dynamic";
 import { CalendarDays, User } from "lucide-react";
 import CricketCard from "./cricket-card";
 
-// Loads only when the Awards section is opened.
+// Loads only when the Achievements section is opened.
 const TrophyScene = dynamic(() => import("./trophy-scene"), { ssr: false });
 
 const journey = [
@@ -33,7 +33,7 @@ function Badge() {
   );
 }
 
-export default function Awards({ open, still }: { open: boolean; still: boolean }) {
+export default function Achievements({ open, still }: { open: boolean; still: boolean }) {
   return (
     <div className="stack">
       <article className="award">

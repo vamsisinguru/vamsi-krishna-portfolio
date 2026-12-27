@@ -1919,6 +1919,38 @@ h1 em {
   background: rgba(10, 13, 18, 0.92);
 }
 
+/* NAME + CONTACT LINES (top left) */
+
+.topbar {
+  align-items: flex-start;
+}
+
+.brand-home {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+
+.brand-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.brand-contact a {
+  color: var(--muted);
+}
+
+.brand-contact a:hover {
+  color: var(--accent);
+}
+
 /* ANIMATIONS */
 
 .rise {
@@ -1989,8 +2021,13 @@ h1 em {
     display: none;
   }
 
+  .brand-contact {
+    margin-top: 3px;
+    font-size: 10px;
+  }
+
   .intro {
-    top: 68px;
+    top: 100px;
     bottom: auto;
     left: 16px;
     right: 16px;
@@ -2144,6 +2181,13 @@ h1 em {
 
   .topbar {
     padding-block: 8px;
+  }
+
+  .brand-contact {
+    flex-direction: row;
+    gap: 12px;
+    margin-top: 2px;
+    font-size: 9px;
   }
 }
 
