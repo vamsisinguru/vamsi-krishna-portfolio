@@ -1,25 +1,13 @@
 "use client";
 
-import {
-  Component,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode
-} from "react";
-import dynamic from "next/dynamic";
+import { useEffect, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import Image from "next/image";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, MotionConfig, useReducedMotion, useScroll } from "framer-motion";
 import {
   ArrowDown,
-  ArrowRight,
+  ArrowUp,
   ArrowUpRight,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Copy,
   Download,
   ExternalLink,
@@ -27,213 +15,59 @@ import {
   GraduationCap,
   Layers3,
   Linkedin,
-  Mail,
-  Map as MapIcon,
-  MapPin,
   Menu,
   MessageCircle,
-  Phone,
   Trophy,
   X
 } from "lucide-react";
-import CarsDemo from "./cars-demo";
 import Achievements from "./achievements";
+import BrickGame from "./brick-game";
+import CarsDemo from "./cars-demo";
 import GuardDemo from "./guard-demo";
-import { STATIONS, type Insets, type StationId } from "./stations";
+import ParticlePortrait from "./particle-portrait";
+import {
+  email,
+  experience,
+  fullName,
+  github,
+  linkedin,
+  phone,
+  phoneText,
+  projects,
+  pythonWork,
+  resume,
+  sections,
+  skills,
+  whatsapp
+} from "./content";
 
-// The 3D code is large, so it loads after the page and only in the browser.
-const MapScene = dynamic(() => import("./map-scene"), { ssr: false });
-
-const email = "vamsisinguru40@gmail.com";
-const phone = "+917702208537";
-const phoneText = "+91 77022 08537";
-const whatsapp = `https://wa.me/${phone.slice(1)}`;
-const linkedin = "https://linkedin.com/in/vamsisinguru";
-const github = "https://github.com/vamsisinguru";
-const resume = "/Vamsi-Krishna-Resume.pdf";
-
-const projects = [
-  {
-    number: "01",
-    name: "Jay Cars",
-    type: "Car rental platform",
-    summary: "A car rental website where customers explore vehicles, rental prices and booking details.",
-    flow: ["Browse vehicles", "Compare prices", "Enquire & book"],
-    built: [
-      "Developed a responsive car rental platform for customers to explore available vehicles.",
-      "Added vehicle listings with rental prices and booking-related information.",
-      "Displayed multiple vehicle categories: Dzire, Ertiga, Innova and Tempo Traveller.",
-      "Designed a clean interface for easy navigation on desktop and mobile.",
-      "Added SEO metadata, a sitemap and robots.txt, and deployed it on Vercel."
-    ],
-    highlights: [
-      { value: "4", label: "vehicle types" },
-      { value: "Live", label: "on Vercel" },
-      { value: "SEO", label: "ready" }
-    ],
-    stack: ["HTML", "CSS", "JavaScript", "SEO", "Vercel"],
-    live: "https://jay-cars.vercel.app/",
-    github: "",
-    visual: "car"
-  },
-  {
-    number: "02",
-    name: "CeremonyGuard",
-    type: "Data integrity & security · Hackathon project",
-    summary: "Catches duplicate submissions and data conflicts, so only one valid record is ever kept.",
-    flow: ["Record arrives", "Backend validates", "Duplicate or conflict flagged", "Clean data kept"],
-    built: [
-      "Developed a security-focused application that identifies duplicate records and potential data conflicts.",
-      "Implemented backend validation and data-processing workflows with Python and FastAPI.",
-      "Used SHA-256 fingerprints to tell a harmless retry (duplicate) from changed data (conflict).",
-      "Added recovery for incomplete sessions and HMAC-SHA256 verification of the final result.",
-      "Designed an interface that makes verification easier, including a timeline and a \"Why rejected?\" explanation."
-    ],
-    highlights: [
-      { value: "46", label: "Pytest tests passing" },
-      { value: "SHA-256", label: "fingerprinting" },
-      { value: "1", label: "valid entry per participant" }
-    ],
-    stack: ["Python", "FastAPI", "Pytest", "React", "SQLite"],
-    live: "",
-    github: "https://github.com/vamsisinguru/ceremonyguard",
-    visual: "guard"
-  },
-  {
-    number: "03",
-    name: "AI Emergency Corridor",
-    type: "Emergency route assistance",
-    summary: "A web platform that helps people reach emergency route information quickly.",
-    flow: ["Open the platform", "See the destination", "Check the route", "Act fast"],
-    built: [
-      "Built a web-based emergency route assistance platform.",
-      "Developed a React / Next.js frontend with a FastAPI backend.",
-      "Integrated emergency destination information, including City Hospital.",
-      "Used Matrix for traffic analysis of ambulance location and road conditions.",
-      "Kept the interface simple and accessible for urgent situations."
-    ],
-    highlights: [
-      { value: "Next.js", label: "frontend" },
-      { value: "FastAPI", label: "backend" },
-      { value: "City Hospital", label: "destination info" }
-    ],
-    stack: ["React", "Next.js", "FastAPI", "Python", "AI", "Traffic analysis"],
-    live: "",
-    github: "",
-    visual: "route"
-  }
-];
-
-const pythonWork = [
-  { title: "Backend development", text: "Server-side logic and data validation with Python and FastAPI." },
-  { title: "REST APIs", text: "Endpoints that connect the frontend to the data." },
-  { title: "Full stack web apps", text: "Python backends with React.js, HTML, CSS and JavaScript frontends." },
-  { title: "AI & machine learning", text: "Applying them to real problems, such as emergency routing." }
-];
-
-const skills = [
-  { title: "Programming", items: ["Python", "JavaScript", "SQL"] },
-  { title: "Backend & APIs", items: ["FastAPI", "REST APIs"] },
-  { title: "Frontend", items: ["React.js", "HTML", "CSS"] },
-  { title: "Data & Tools", items: ["PostgreSQL", "Git", "GitHub", "Machine Learning"] }
-];
-
-const experience = [
-  {
-    date: "FEB 2026 — APR 2026",
-    role: "Data Analyst Intern",
-    place: "BIST Technologies",
-    text: "Analyzed and cleaned 5K+ data records using Excel and SQL; created reports and dashboards for tracking, and identified trends to support business insights.",
-    stack: ["Excel", "SQL", "Dashboards"]
-  },
-  {
-    date: "DEC 2025 — MAR 2026",
-    role: "Data Analyst Intern",
-    place: "Slash Mark",
-    text: "Performed data analysis using Python, Excel and SQL; developed interactive dashboards to track KPIs and business performance, and prepared visualizations and reports.",
-    stack: ["Python", "Excel", "SQL"]
-  },
-  {
-    date: "2026",
-    role: "Python Full Stack Development",
-    place: "Codegnan Institute",
-    text: "Completed Python Full Stack Development training.",
-    stack: []
-  }
-];
-
-const headings: Record<StationId, { eyebrow: string; title: string }> = {
-  about: { eyebrow: "ABOUT ME", title: "My Background & Approach" },
-  skills: { eyebrow: "TECHNICAL EXPERTISE", title: "Skills & Technologies" },
-  projects: { eyebrow: "MY WORK", title: "Featured Projects" },
-  experience: { eyebrow: "MY PROFESSIONAL BACKGROUND", title: "Experience & Training" },
-  achievements: { eyebrow: "ACHIEVEMENTS", title: "Achievements & Leadership" },
-  resume: { eyebrow: "RESUME", title: "The short version" },
-  contact: { eyebrow: "HAVE A ROLE OR PROJECT IN MIND?", title: "Let's build something useful." }
-};
-
-/* ---------- browser state ---------- */
-
-// The open section lives in the address bar (#projects), so links and the
-// browser's Back button work.
-function subscribeLocation(callback: () => void) {
-  window.addEventListener("popstate", callback);
-  window.addEventListener("hashchange", callback);
-  return () => {
-    window.removeEventListener("popstate", callback);
-    window.removeEventListener("hashchange", callback);
-  };
-}
-
-function goTo(hash: string) {
-  window.history.pushState(null, "", hash || window.location.pathname);
-  window.dispatchEvent(new HashChangeEvent("hashchange"));
-}
-
-function subscribeResize(callback: () => void) {
-  window.addEventListener("resize", callback);
-  return () => window.removeEventListener("resize", callback);
-}
-
-// Keep these numbers in step with the media queries in globals.css.
-function layoutFor(width: number, height: number, open: boolean, focused: boolean) {
-  const compact = width < 820;
-  const tall = compact && height > width;
-  let insets: Insets;
-
-  if (compact && tall) {
-    insets = open
-      ? { top: 96, right: 0, bottom: height * 0.68, left: 0 }
-      : { top: focused ? 112 : 228, right: 4, bottom: 108, left: 4 };
-  } else {
-    const short = height < 560;
-    const panel = open ? Math.min(560, width * 0.48) : 0;
-    insets = {
-      top: short ? 70 : 104,
-      right: panel || 12,
-      bottom: short ? 52 : open ? 40 : 112,
-      left: 12
-    };
-  }
-  return { insets, tall };
-}
+// How long the name animation lasts before the page appears (milliseconds).
+const INTRO_TIME = 2300;
 
 /* ---------- small pieces ---------- */
 
-class SceneBoundary extends Component<
-  { children: ReactNode; onError: () => void },
-  { failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch() {
-    this.props.onError();
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
+// Fades its content up the first time it scrolls into view.
+function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  return (
+    <motion.div
+      className={className}
+      initial={{ opacity: 0, y: 36 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.7, delay, ease: [0.2, 0.8, 0.2, 1] }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function Heading({ eyebrow, title }: { eyebrow: string; title: string }) {
+  return (
+    <Reveal className="heading">
+      <span className="eyebrow">{eyebrow}</span>
+      <h2>{title}</h2>
+    </Reveal>
+  );
 }
 
 function Pills({ items }: { items: string[] }) {
@@ -242,6 +76,24 @@ function Pills({ items }: { items: string[] }) {
       {items.map(item => (
         <span key={item}>{item}</span>
       ))}
+    </div>
+  );
+}
+
+// The opening screen: a dot, then your name. Click to skip it.
+function Intro() {
+  const [skipped, setSkipped] = useState(false);
+  if (skipped) return null;
+  return (
+    <div className="opening" aria-hidden="true" onClick={() => setSkipped(true)}>
+      <i />
+      <p>
+        {[..."VAMSI KRISHNA"].map((letter, i) => (
+          <span key={i} style={{ animationDelay: `${450 + i * 60}ms` }}>
+            {letter === " " ? "\u00a0" : letter}
+          </span>
+        ))}
+      </p>
     </div>
   );
 }
@@ -346,387 +198,56 @@ function CopyEmail() {
   );
 }
 
-/* ---------- section contents (your portfolio text) ---------- */
-
-function SectionBody({
-  id,
-  project,
-  setProject,
-  open,
-  still
-}: {
-  id: StationId;
-  project: number;
-  setProject: (index: number) => void;
-  open: boolean;
-  still: boolean;
-}) {
-  switch (id) {
-    case "about":
-      return (
-        <>
-          <div className="about-top">
-            <div className="about-photo-frame">
-              <Image src="/profile.jpg.png" alt="Vamsi Krishna Singuru" width={360} height={360} className="about-photo" />
-            </div>
-            <div>
-              <strong className="about-name">VAMSI KRISHNA SINGURU</strong>
-              <small className="about-role">PYTHON DEVELOPER · CS GRADUATE</small>
-            </div>
-          </div>
-          <p className="large-copy">
-            I&apos;m a <span>Python developer</span> and Computer Science graduate from Parul University, turning ideas into working software.
-          </p>
-          <p className="body-copy">
-            Python is my core focus. I use it to build backends with FastAPI, design REST APIs and connect them to responsive web interfaces, and I have completed Python Full Stack Development training at Codegnan Institute.
-          </p>
-
-          <h4 className="about-heading">What I do with Python</h4>
-          <ul className="built">
-            {pythonWork.map(item => (
-              <li key={item.title}>
-                <Check size={15} aria-hidden="true" />
-                <span><strong>{item.title}.</strong> {item.text}</span>
-              </li>
-            ))}
-          </ul>
-
-          <h4 className="about-heading">My approach</h4>
-          <ol className="flow about-flow">
-            <li>Understand the problem</li>
-            <li>Plan a simple solution</li>
-            <li>Build it</li>
-            <li>Test and improve</li>
-          </ol>
-          <p className="body-copy">
-            I value clear problem-solving, steady learning and code that serves a purpose.
-          </p>
-
-          <div className="facts">
-            <div className="card">
-              <GraduationCap />
-              <span>EDUCATION</span>
-              <strong>B.Tech, Computer Science</strong>
-              <small>Parul University · 2022–2026</small>
-            </div>
-            <div className="card">
-              <Trophy />
-              <span>HIGHLIGHT</span>
-              <strong>AI Healthcare Hackathon Finalist</strong>
-              <small>Reached Round 3 (Final) · 2026</small>
-            </div>
-            <div className="card">
-              <Layers3 />
-              <span>TRAINING</span>
-              <strong>Python Full Stack Development</strong>
-              <small>Codegnan Institute</small>
-            </div>
-          </div>
-          <a className="text-link" href={`mailto:${email}`}>
-            Get in touch <ArrowUpRight size={16} />
-          </a>
-        </>
-      );
-
-    case "skills":
-      return (
-        <>
-          <div className="stack">
-            {skills.map((group, i) => (
-              <div className="card rise" key={group.title} style={{ animationDelay: `${i * 80}ms` }}>
-                <span>0{i + 1}</span>
-                <h3>{group.title}</h3>
-                <Pills items={group.items} />
-              </div>
-            ))}
-          </div>
-          <p className="note">A working skill set that I continue to strengthen through projects and practice.</p>
-        </>
-      );
-
-    case "projects":
-      return (
-        <>
-          <div className="tabs" role="tablist" aria-label="Projects">
-            {projects.map((item, i) => (
-              <button
-                type="button"
-                role="tab"
-                key={item.number}
-                aria-selected={project === i}
-                className={project === i ? "tab tab-on" : "tab"}
-                onClick={() => setProject(i)}
-              >
-                <small>{item.number}</small>
-                {item.name}
-              </button>
-            ))}
-          </div>
-          {projects.map((item, i) => (
-            <article className="project rise" role="tabpanel" hidden={project !== i} key={item.number}>
-              <ProjectVisual kind={item.visual} />
-              <div className="project-type">{item.type}</div>
-              <h3>{item.name}</h3>
-              <p className="project-summary">{item.summary}</p>
-
-              <div className="highlights">
-                {item.highlights.map(fact => (
-                  <div key={fact.label}>
-                    <strong>{fact.value}</strong>
-                    <span>{fact.label}</span>
-                  </div>
-                ))}
-              </div>
-
-              <h4>How it works</h4>
-              <ol className="flow">
-                {item.flow.map(stepName => (
-                  <li key={stepName}>{stepName}</li>
-                ))}
-              </ol>
-
-              <h4>What I built</h4>
-              <ul className="built">
-                {item.built.map(line => (
-                  <li key={line}>
-                    <Check size={14} aria-hidden="true" />
-                    {line}
-                  </li>
-                ))}
-              </ul>
-
-              <h4>Built with</h4>
-              <Pills items={item.stack} />
-              <div className="project-links">
-                {item.live && (
-                  <a href={item.live} target="_blank" rel="noreferrer">
-                    Live website <ExternalLink size={15} />
-                  </a>
-                )}
-                {item.github && (
-                  <a href={item.github} target="_blank" rel="noreferrer">
-                    GitHub <Github size={15} />
-                  </a>
-                )}
-                {!item.live && !item.github && <span>Demo / repository link not provided</span>}
-              </div>
-            </article>
-          ))}
-        </>
-      );
-
-    case "experience":
-      return (
-        <div className="timeline">
-          {experience.map((item, i) => (
-            <article className="timeline-item rise" key={item.place} style={{ animationDelay: `${i * 90}ms` }}>
-              <div className="timeline-date">{item.date}</div>
-              <h3>{item.role}</h3>
-              <span className="timeline-place">{item.place}</span>
-              <p>{item.text}</p>
-              {item.stack.length > 0 && <Pills items={item.stack} />}
-            </article>
-          ))}
-        </div>
-      );
-
-    case "achievements":
-      return <Achievements open={open} still={still} />;
-
-    case "resume":
-      return (
-        <>
-          <p className="body-copy">
-            Python-focused developer interested in building useful web applications, backend services and thoughtful digital experiences.
-          </p>
-          <div className="actions">
-            <a className="button button-primary" href={resume} target="_blank" rel="noreferrer">
-              View resume <ArrowUpRight size={17} />
-            </a>
-            <a className="button button-quiet" href={resume} download>
-              Download PDF <Download size={16} />
-            </a>
-          </div>
-        </>
-      );
-
-    case "contact":
-      return (
-        <>
-          <p className="body-copy">
-            I&apos;m interested in Python development and software engineering opportunities. If my work looks relevant to your team, I&apos;d be glad to connect.
-          </p>
-          <div className="actions">
-            <a className="button button-primary" href={`mailto:${email}?subject=Software%20Development%20Opportunity`}>
-              Say hello <ArrowUpRight size={17} />
-            </a>
-            <CopyEmail />
-          </div>
-          <div className="stack contact-links">
-            <a className="card" href={whatsapp} target="_blank" rel="noreferrer">
-              <MessageCircle size={18} /> <span>WhatsApp · {phoneText}</span>
-            </a>
-            <a className="card" href={`tel:${phone}`}>
-              <Phone size={18} /> <span>Call · {phoneText}</span>
-            </a>
-            <a className="card" href={`mailto:${email}`}>
-              <Mail size={18} /> <span>{email}</span>
-            </a>
-            <a className="card" href={linkedin} target="_blank" rel="noreferrer">
-              <Linkedin size={18} /> <span>linkedin.com/in/vamsisinguru</span>
-            </a>
-            <a className="card" href={github} target="_blank" rel="noreferrer">
-              <Github size={18} /> <span>github.com/vamsisinguru</span>
-            </a>
-          </div>
-        </>
-      );
-  }
-}
-
 /* ---------- the page ---------- */
 
 export default function Portfolio() {
-  const hash = useSyncExternalStore(subscribeLocation, () => window.location.hash, () => "");
-  const viewport = useSyncExternalStore(
-    subscribeResize,
-    () => `${window.innerWidth}x${window.innerHeight}`,
-    () => "1280x800"
-  );
-  const active = STATIONS.find(s => `#${s.id}` === hash)?.id ?? null;
-  const activeIndex = STATIONS.findIndex(s => s.id === active);
-
-  const [hovered, setHovered] = useState<StationId | null>(null);
-  const [focus, setFocus] = useState<number | null>(null); // phone "swipe" position
-  const [project, setProject] = useState(0);
+  const [active, setActive] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
   const still = useReducedMotion() ?? false;
+  const { scrollYProgress } = useScroll();
 
-  const [width, height] = viewport.split("x").map(Number);
-  const focusId = focus === null ? null : STATIONS[focus].id;
-  const { insets, tall } = layoutFor(width, height, active !== null, focusId !== null);
-
-  const closeButton = useRef<HTMLButtonElement>(null);
-  const panelBody = useRef<HTMLDivElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const swipeStart = useRef<number | null>(null);
-
-  const open = useCallback((id: StationId) => {
-    if (!window.location.hash) opener.current = document.activeElement as HTMLElement;
-    setMenuOpen(false);
-    setHovered(null);
-    goTo(`#${id}`);
-  }, []);
-
-  const close = useCallback(() => {
-    goTo("");
-    opener.current?.focus({ preventScroll: true });
-  }, []);
-
-  const step = (by: number) =>
-    setFocus(current => {
-      if (current === null) return by > 0 ? 0 : STATIONS.length - 1;
-      return (current + by + STATIONS.length) % STATIONS.length;
-    });
-
+  // Highlights the link for the section in the middle of the screen.
   useEffect(() => {
+    const watcher = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) if (entry.isIntersecting) setActive(entry.target.id);
+      },
+      { rootMargin: "-45% 0px -54% 0px" }
+    );
+    for (const { id } of sections) {
+      const element = document.getElementById(id);
+      if (element) watcher.observe(element);
+    }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setMenuOpen(false);
-      if (window.location.hash) close();
+      if (e.key === "Escape") setMenuOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [close]);
+    return () => {
+      watcher.disconnect();
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
 
-  useEffect(() => {
-    if (!active) return;
-    panelBody.current?.scrollTo({ top: 0 });
-    closeButton.current?.focus({ preventScroll: true });
-  }, [active]);
-
-  useEffect(() => {
-    document.body.style.cursor = hovered ? "pointer" : "";
-  }, [hovered]);
-
-  const next = STATIONS[(activeIndex + 1) % STATIONS.length];
+  const links = sections.map(s => (
+    <a key={s.id} href={`#${s.id}`} aria-current={active === s.id ? "true" : undefined} onClick={() => setMenuOpen(false)}>
+      {s.label}
+    </a>
+  ));
 
   return (
-    <main className={active ? "app app-open" : "app"}>
-      <div
-        className="scene"
-        aria-hidden="true"
-        onPointerDown={e => {
-          swipeStart.current = e.pointerType === "touch" ? e.clientX : null;
-        }}
-        onPointerUp={e => {
-          if (swipeStart.current === null || active) return;
-          const moved = e.clientX - swipeStart.current;
-          if (Math.abs(moved) > 55) step(moved < 0 ? 1 : -1);
-        }}
-      >
-        <SceneBoundary onError={() => setFailed(true)}>
-          <MapScene
-            active={active}
-            focus={focusId}
-            hovered={hovered}
-            project={project}
-            insets={insets}
-            tall={tall}
-            still={still}
-            onSelect={open}
-            onHover={setHovered}
-            onReady={() => setReady(true)}
-          />
-        </SceneBoundary>
-      </div>
+    <MotionConfig reducedMotion="user">
+      <Intro />
 
-      {!ready && !failed && (
-        <div className="loader" role="status">
-          <i />
-          LOADING 3D MAP
-        </div>
-      )}
-
-      {failed && (
-        <div className="fallback">
-          <p>The 3D map can&apos;t run on this device. Choose a section:</p>
-          {STATIONS.map(s => (
-            <button type="button" key={s.id} onClick={() => open(s.id)}>{s.label}</button>
-          ))}
-        </div>
-      )}
-
-      <header className="topbar">
+      <header className={active === "home" ? "topbar" : "topbar topbar-solid"}>
         <div className="brand">
-          <button type="button" className="brand-home" onClick={() => { setFocus(null); if (active) close(); }}>
-            <strong>VAMSI KRISHNA SINGURU</strong>
-            <small>PYTHON FULL STACK DEVELOPER</small>
-          </button>
+          <a className="brand-home" href="#home">{fullName}</a>
           <p className="brand-contact">
             <a href={`mailto:${email}`}>Mail: {email}</a>
             <a href={`tel:${phone}`}>Phone: {phoneText}</a>
           </p>
         </div>
 
-        <nav className="nav" aria-label="Sections">
-          {STATIONS.map(s => (
-            <button
-              type="button"
-              key={s.id}
-              aria-current={active === s.id ? "page" : undefined}
-              onClick={() => open(s.id)}
-              onPointerEnter={() => setHovered(s.id)}
-              onPointerLeave={() => setHovered(null)}
-              onFocus={() => setHovered(s.id)}
-              onBlur={() => setHovered(null)}
-            >
-              {s.label}
-            </button>
-          ))}
-        </nav>
+        <nav className="nav" aria-label="Sections">{links}</nav>
 
         <button
           type="button"
@@ -737,122 +258,279 @@ export default function Portfolio() {
         >
           {menuOpen ? <X size={21} /> : <Menu size={21} />}
         </button>
+        <motion.i className="progress" style={{ scaleX: scrollYProgress }} />
       </header>
 
       {menuOpen && (
         <nav className="menu" aria-label="Sections menu">
-          {STATIONS.map((s, i) => (
-            <button type="button" key={s.id} className="rise" style={{ animationDelay: `${i * 45}ms` }} onClick={() => open(s.id)}>
-              <small>0{i + 1}</small>
-              {s.label}
-              <ArrowUpRight size={18} />
-            </button>
-          ))}
-          <div className="menu-links">
-            <a href={resume} target="_blank" rel="noreferrer">Resume</a>
-            <a href={linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
-            <a href={github} target="_blank" rel="noreferrer">GitHub</a>
-            <a href={`mailto:${email}`}>Email</a>
-          </div>
+          {links}
+          <a href={resume} target="_blank" rel="noreferrer">Resume</a>
         </nav>
       )}
 
-      {!active && (
-        <motion.div
-          className={focusId ? "intro intro-focused" : "intro"}
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
-        >
-          <span className="availability">
-            <i /> OPEN TO SOFTWARE DEVELOPMENT OPPORTUNITIES
-          </span>
-          <h1>
-            I build things for the <em>real world.</em>
-          </h1>
-          <div className="actions">
-            <button type="button" className="button button-primary" onClick={() => open("projects")}>
-              Explore my work <ArrowUpRight size={16} />
-            </button>
-            <a className="button button-quiet" href={resume} target="_blank" rel="noreferrer">
-              View resume <ArrowDown size={15} />
-            </a>
+      <main>
+        <section id="home" className="hero">
+          <ParticlePortrait delay={INTRO_TIME} />
+          <div className="hero-text">
+            <h1>
+              <span className="sr-only">{fullName}, </span>
+              PORTFOLIO
+            </h1>
+            <div className="hero-row">
+              <div>
+                <p className="hero-role"><b>Python</b> <em>Full Stack Developer</em></p>
+                <p className="hero-line">I build things for the real world.</p>
+              </div>
+              <div className="hero-side">
+                <span className="availability"><i /> Open to software development opportunities</span>
+                <div className="actions">
+                  <a className="button button-primary" href="#projects">
+                    See my work <ArrowDown size={15} />
+                  </a>
+                  <a className="button button-quiet" href={resume} target="_blank" rel="noreferrer">
+                    View resume <ArrowUpRight size={15} />
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
-          <p>
-            <MapPin size={12} /> Vizag, India · Python · Full Stack · Software
-          </p>
-        </motion.div>
-      )}
+        </section>
 
-      {!active && (
-        <footer className="socials">
-          <span>© {new Date().getFullYear()}</span>
-          <a href={linkedin} target="_blank" rel="noreferrer">LinkedIn <Linkedin size={13} /></a>
-          <a href={github} target="_blank" rel="noreferrer">GitHub <Github size={13} /></a>
-          <a href={`mailto:${email}`}>Email <Mail size={13} /></a>
-        </footer>
-      )}
-
-      {!active && (
-        <div className="dock">
-          <span>{focus === null ? "Tap an object, or use the arrows" : `${focus + 1} / ${STATIONS.length}`}</span>
-          <div>
-            <button type="button" aria-label="Previous section" onClick={() => step(-1)}>
-              <ChevronLeft size={20} />
-            </button>
-            <button
-              type="button"
-              className="dock-open"
-              onClick={() => (focusId ? open(focusId) : setFocus(0))}
-            >
-              {focus === null ? "Start the tour" : `Open ${STATIONS[focus].label}`}
-              <ArrowUpRight size={16} />
-            </button>
-            <button type="button" aria-label="Next section" onClick={() => step(1)}>
-              <ChevronRight size={20} />
-            </button>
-            {focus !== null && (
-              <button type="button" aria-label="Show the whole map" onClick={() => setFocus(null)}>
-                <MapIcon size={18} />
-              </button>
-            )}
+        <section id="about" className="block">
+          <div className="split">
+            <Heading eyebrow="ABOUT ME" title="Intro" />
+            <Reveal className="panel" delay={0.1}>
+              <p className="large-copy">
+                I&apos;m a <span>Python developer</span> and Computer Science graduate from Parul University, turning ideas into working software.
+              </p>
+              <p className="body-copy">
+                Python is my core focus. I use it to build backends with FastAPI, design REST APIs and connect them to responsive web interfaces, and I have completed Python Full Stack Development training at Codegnan Institute.
+              </p>
+              <h3 className="small-heading">My approach</h3>
+              <ol className="flow">
+                <li>Understand the problem</li>
+                <li>Plan a simple solution</li>
+                <li>Build it</li>
+                <li>Test and improve</li>
+              </ol>
+              <p className="body-copy">I value clear problem-solving, steady learning and code that serves a purpose.</p>
+            </Reveal>
           </div>
-        </div>
-      )}
 
-      {/* All sections are always in the page (good for search engines and
-          screen readers); only the chosen one is shown. */}
-      <aside className="panel" aria-label="Section details">
-        <div className="panel-top">
-          <span className="eyebrow">
-            {active && (
-              <>
-                <b>0{activeIndex + 1}</b>
-                <i />
-                {headings[active].eyebrow}
-              </>
-            )}
-          </span>
-          <button type="button" ref={closeButton} className="close" aria-label="Back to the map" onClick={close}>
-            <X size={19} />
-          </button>
-        </div>
-        <div className="panel-body" ref={panelBody}>
-          {STATIONS.map(s => (
-            <section key={s.id} hidden={active !== s.id} aria-labelledby={`title-${s.id}`}>
-              <h2 id={`title-${s.id}`}>{headings[s.id].title}</h2>
-              <SectionBody id={s.id} project={project} setProject={setProject} open={active === s.id} still={still} />
-            </section>
+          <div className="about-grid">
+            <Reveal className="photo">
+              <Image src="/profile.jpg" alt={fullName} width={1086} height={1448} sizes="(max-width: 819px) 90vw, 320px" />
+            </Reveal>
+            <Reveal className="facts" delay={0.1}>
+              <div className="card">
+                <GraduationCap />
+                <span>EDUCATION</span>
+                <strong>B.Tech, Computer Science</strong>
+                <small>Parul University · 2022–2026</small>
+              </div>
+              <div className="card">
+                <Trophy />
+                <span>HIGHLIGHT</span>
+                <strong>AI Healthcare Hackathon Finalist</strong>
+                <small>Reached Round 3 (Final) · 2026</small>
+              </div>
+              <div className="card">
+                <Layers3 />
+                <span>TRAINING</span>
+                <strong>Python Full Stack Development</strong>
+                <small>Codegnan Institute</small>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        <section id="skills" className="block">
+          <span className="eyebrow">THE STACK</span>
+          <div className="skill-grid">
+            {skills.map((group, i) => (
+              <Reveal className="card" delay={i * 0.08} key={group.title}>
+                <span>0{i + 1}</span>
+                <h3>{group.title}</h3>
+                <Pills items={group.items} />
+              </Reveal>
+            ))}
+          </div>
+          <p className="note">A working skill set that I continue to strengthen through projects and practice.</p>
+
+          <Heading eyebrow="WHAT I DO WITH PYTHON" title="What I can do" />
+          <ol className="rows">
+            {pythonWork.map((item, i) => (
+              <li key={item.title}>
+                <Reveal className="row" delay={i * 0.06}>
+                  <small>0{i + 1}</small>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="projects" className="block">
+          <Heading eyebrow="MY WORK" title="Featured projects" />
+          {projects.map(item => (
+            <article className="project" key={item.number}>
+              <Reveal className="project-art">
+                <ProjectVisual kind={item.visual} />
+                <div className="highlights">
+                  {item.highlights.map(fact => (
+                    <div key={fact.label}>
+                      <strong>{fact.value}</strong>
+                      <span>{fact.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </Reveal>
+              <Reveal className="project-text" delay={0.12}>
+                <span className="eyebrow">{item.number} · {item.type}</span>
+                <h3 className="glitch" data-text={item.name}>{item.name}</h3>
+                <p className="project-summary">{item.summary}</p>
+
+                <h4 className="small-heading">How it works</h4>
+                <ol className="flow">
+                  {item.flow.map(stepName => (
+                    <li key={stepName}>{stepName}</li>
+                  ))}
+                </ol>
+
+                <h4 className="small-heading">What I built</h4>
+                <ul className="built">
+                  {item.built.map(line => (
+                    <li key={line}>
+                      <Check size={14} aria-hidden="true" />
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+
+                <h4 className="small-heading">Built with</h4>
+                <Pills items={item.stack} />
+                <div className="project-links">
+                  {item.live && (
+                    <a href={item.live} target="_blank" rel="noreferrer">
+                      Live website <ExternalLink size={15} />
+                    </a>
+                  )}
+                  {item.github && (
+                    <a href={item.github} target="_blank" rel="noreferrer">
+                      GitHub <Github size={15} />
+                    </a>
+                  )}
+                  {!item.live && !item.github && <span>Demo / repository link not provided</span>}
+                </div>
+              </Reveal>
+            </article>
           ))}
-          {active && (
-            <button type="button" className="next" onClick={() => open(next.id)}>
-              <span>NEXT</span>
-              {next.label}
-              <ArrowRight size={18} />
-            </button>
-          )}
-        </div>
-      </aside>
-    </main>
+        </section>
+
+        <section id="experience" className="block">
+          <Heading eyebrow="MY PROFESSIONAL BACKGROUND" title="Experience & training" />
+          <ol className="rows">
+            {experience.map(item => (
+              <li key={item.place}>
+                <Reveal className="row row-job">
+                  <small>{item.date}</small>
+                  <div>
+                    <h3>{item.role}</h3>
+                    <span className="place">{item.place}</span>
+                  </div>
+                  <div>
+                    <p>{item.text}</p>
+                    {item.stack.length > 0 && <Pills items={item.stack} />}
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="achievements" className="block">
+          <Heading eyebrow="ACHIEVEMENTS & LEADERSHIP" title="Achievements" />
+          <Achievements still={still} />
+        </section>
+
+        <section id="play" className="block block-center">
+          <Heading eyebrow="TAKE A BREAK" title="Clear the wall" />
+          <p className="body-copy">Move the paddle with your mouse, your finger or the arrow keys.</p>
+          <BrickGame />
+        </section>
+
+        <section id="resume" className="block">
+          <Reveal className="resume-band">
+            <div>
+              <span className="eyebrow">RESUME</span>
+              <h2>The short version</h2>
+              <p className="body-copy">
+                Python-focused developer interested in building useful web applications, backend services and thoughtful digital experiences.
+              </p>
+            </div>
+            <div className="actions">
+              <a className="button button-primary" href={resume} target="_blank" rel="noreferrer">
+                View resume <ArrowUpRight size={17} />
+              </a>
+              <a className="button button-quiet" href={resume} download>
+                Download PDF <Download size={16} />
+              </a>
+            </div>
+          </Reveal>
+        </section>
+
+        <section id="contact" className="block contact">
+          <Reveal>
+            <span className="availability"><i /> Have a role or project in mind?</span>
+            <h2>
+              Let&apos;s build <em>something</em> useful.
+            </h2>
+            <p className="body-copy">
+              I&apos;m interested in Python development and software engineering opportunities. If my work looks relevant to your team, I&apos;d be glad to connect.
+            </p>
+            <div className="actions">
+              <a className="button button-primary" href={`mailto:${email}?subject=Software%20Development%20Opportunity`}>
+                Send an email <ArrowUpRight size={17} />
+              </a>
+              <CopyEmail />
+            </div>
+          </Reveal>
+
+          <Reveal className="panel contact-card" delay={0.1}>
+            <a href={`mailto:${email}`}>
+              <span>EMAIL</span>
+              {email}
+            </a>
+            <a href={`tel:${phone}`}>
+              <span>PHONE</span>
+              {phoneText}
+            </a>
+            <a href={whatsapp} target="_blank" rel="noreferrer">
+              <span>WHATSAPP</span>
+              Message me <MessageCircle size={15} />
+            </a>
+            <div>
+              <span>BASED IN</span>
+              Vizag, India
+            </div>
+            <div>
+              <span>ELSEWHERE</span>
+              <p className="elsewhere">
+                <a href={github} target="_blank" rel="noreferrer" aria-label="GitHub"><Github size={18} /></a>
+                <a href={linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn"><Linkedin size={18} /></a>
+              </p>
+            </div>
+          </Reveal>
+        </section>
+      </main>
+
+      <footer className="footer">
+        <span>© {new Date().getFullYear()} {fullName}</span>
+        <a href="#home">
+          Back to top <ArrowUp size={14} />
+        </a>
+      </footer>
+    </MotionConfig>
   );
 }

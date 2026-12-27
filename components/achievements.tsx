@@ -1,9 +1,24 @@
+"use client";
+
+import { Component, useRef, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { useInView } from "framer-motion";
 import { CalendarDays, User } from "lucide-react";
 import CricketCard from "./cricket-card";
 
-// Loads only when the Achievements section is opened.
+// The 3D code is large, so it loads only when the trophy is near the screen.
 const TrophyScene = dynamic(() => import("./trophy-scene"), { ssr: false });
+
+// If a device can't draw 3D, the rest of the card still works.
+class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 const journey = [
   { title: "Understanding the problem" },
@@ -33,12 +48,19 @@ function Badge() {
   );
 }
 
-export default function Achievements({ open, still }: { open: boolean; still: boolean }) {
+export default function Achievements({ still }: { still: boolean }) {
+  const stage = useRef<HTMLDivElement>(null);
+  const near = useInView(stage, { margin: "200px" });
+
   return (
-    <div className="stack">
+    <div className="awards">
       <article className="award">
-        <div className="award-stage">
-          {open && <TrophyScene still={still} />}
+        <div className="award-stage" ref={stage}>
+          {near && (
+            <SceneBoundary>
+              <TrophyScene still={still} />
+            </SceneBoundary>
+          )}
           <Badge />
           <span className="award-hint" aria-hidden="true">DRAG TO SPIN</span>
         </div>
@@ -56,19 +78,23 @@ export default function Achievements({ open, still }: { open: boolean; still: bo
         </div>
       </article>
 
-      <h4 className="journey-title">My hackathon journey</h4>
-      <p className="journey-intro">About one month on a healthcare-focused technology project.</p>
-      <ol className="journey">
-        {journey.map((step, i) => (
-          <li key={step.title} style={{ animationDelay: `${i * 160}ms` }}>
-            <strong>{step.title}</strong>
-            {step.note && <span>{step.note}</span>}
-          </li>
-        ))}
-      </ol>
+      <div>
+        <h4 className="journey-title">My hackathon journey</h4>
+        <p className="journey-intro">About one month on a healthcare-focused technology project.</p>
+        <ol className="journey">
+          {journey.map(step => (
+            <li key={step.title}>
+              <strong>{step.title}</strong>
+              {step.note && <span>{step.note}</span>}
+            </li>
+          ))}
+        </ol>
+      </div>
 
-      <h4 className="journey-title">Leadership</h4>
-      <CricketCard />
+      <div className="awards-wide">
+        <h4 className="journey-title">Leadership</h4>
+        <CricketCard />
+      </div>
     </div>
   );
 }

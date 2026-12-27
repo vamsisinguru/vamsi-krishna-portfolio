@@ -7,13 +7,13 @@ import { Environment, Lightformer } from "@react-three/drei";
 import { useMemo, useRef, type PointerEvent, type RefObject } from "react";
 import * as THREE from "three";
 
-const CYAN = "#5ef2ee";
+const ACCENT = "#ff5536";
 
 type Spin = { dragging: boolean; lastX: number; velocity: number; angle: number };
 
 const metal = new THREE.MeshStandardMaterial({ color: "#e3edf5", metalness: 0.92, roughness: 0.2, side: THREE.DoubleSide });
 const dark = new THREE.MeshStandardMaterial({ color: "#1b2532", metalness: 0.75, roughness: 0.32 });
-const glow = new THREE.MeshBasicMaterial({ color: CYAN, toneMapped: false });
+const glow = new THREE.MeshBasicMaterial({ color: ACCENT, toneMapped: false });
 
 // The outline of the cup, spun around its centre: [radius, height].
 const cupProfile = [
@@ -38,9 +38,9 @@ function plateTexture() {
   canvas.width = 512;
   canvas.height = 128;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#e6ffff";
+  ctx.fillStyle = "#fff1ee";
   ctx.fillRect(0, 0, 512, 128);
-  ctx.fillStyle = "#06262a";
+  ctx.fillStyle = "#2a0b06";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = "800 50px Arial, sans-serif";
@@ -122,7 +122,7 @@ function Trophy({ spinRef, still }: { spinRef: RefObject<Spin>; still: boolean }
         <group ref={orbit}>
           <mesh rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[1.45, 0.008, 8, 96]} />
-            <meshBasicMaterial color={CYAN} transparent opacity={0.5} toneMapped={false} />
+            <meshBasicMaterial color={ACCENT} transparent opacity={0.5} toneMapped={false} />
           </mesh>
           {[0, 1, 2].map(i => (
             <mesh key={i} position={[Math.cos((i * Math.PI * 2) / 3) * 1.45, 0, Math.sin((i * Math.PI * 2) / 3) * 1.45]} material={glow}>
@@ -158,10 +158,10 @@ export default function TrophyScene({ still }: { still: boolean }) {
       <Canvas camera={{ fov: 32, position: [0, 0.9, 6] }} dpr={[1, 1.75]} onCreated={({ camera }) => camera.lookAt(0, 0, 0)}>
         <hemisphereLight args={["#eaf6ff", "#141b26", 0.8]} />
         <directionalLight position={[4, 5, 5]} intensity={1.8} />
-        <pointLight position={[-3, 1, 2]} color={CYAN} intensity={14} />
+        <pointLight position={[-3, 1, 2]} color={ACCENT} intensity={14} />
         <Environment resolution={128} frames={1}>
           <Lightformer intensity={3} position={[0, 4, 4]} scale={[8, 2, 1]} target={[0, 0, 0]} />
-          <Lightformer color={CYAN} intensity={2} position={[-5, 0, 2]} scale={[2, 6, 1]} target={[0, 0, 0]} />
+          <Lightformer color={ACCENT} intensity={2} position={[-5, 0, 2]} scale={[2, 6, 1]} target={[0, 0, 0]} />
           <Lightformer intensity={1.6} position={[5, 1, 1]} scale={[1.5, 6, 1]} target={[0, 0, 0]} />
         </Environment>
         <Trophy spinRef={spin} still={still} />
