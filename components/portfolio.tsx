@@ -124,6 +124,13 @@ const projects = [
   }
 ];
 
+const pythonWork = [
+  { title: "Backend development", text: "Server-side logic and data validation with Python and FastAPI." },
+  { title: "REST APIs", text: "Endpoints that connect the frontend to the data." },
+  { title: "Full stack web apps", text: "Python backends with React.js, HTML, CSS and JavaScript frontends." },
+  { title: "AI & machine learning", text: "Applying them to real problems, such as emergency routing." }
+];
+
 const skills = [
   { title: "Programming", items: ["Python", "JavaScript", "SQL"] },
   { title: "Backend & APIs", items: ["FastAPI", "REST APIs"] },
@@ -364,15 +371,37 @@ function SectionBody({
             </div>
             <div>
               <strong className="about-name">VAMSI KRISHNA</strong>
-              <small className="about-role">COMPUTER SCIENCE GRADUATE</small>
+              <small className="about-role">PYTHON DEVELOPER · CS GRADUATE</small>
             </div>
           </div>
           <p className="large-copy">
-            I&apos;m a Computer Science graduate from <span>Parul University</span>, interested in turning ideas into working software.
+            I&apos;m a <span>Python developer</span> and Computer Science graduate from Parul University, turning ideas into working software.
           </p>
           <p className="body-copy">
-            My experience spans data analysis internships and hands-on project work. I enjoy working with Python, building backend functionality, and creating responsive web experiences. I value clear problem-solving, steady learning and code that serves a purpose.
+            Python is my core focus. I use it to build backends with FastAPI, design REST APIs and connect them to responsive web interfaces, and I have completed Python Full Stack Development training at Codegnan Institute.
           </p>
+
+          <h4 className="about-heading">What I do with Python</h4>
+          <ul className="built">
+            {pythonWork.map(item => (
+              <li key={item.title}>
+                <Check size={15} aria-hidden="true" />
+                <span><strong>{item.title}.</strong> {item.text}</span>
+              </li>
+            ))}
+          </ul>
+
+          <h4 className="about-heading">My approach</h4>
+          <ol className="flow about-flow">
+            <li>Understand the problem</li>
+            <li>Plan a simple solution</li>
+            <li>Build it</li>
+            <li>Test and improve</li>
+          </ol>
+          <p className="body-copy">
+            I value clear problem-solving, steady learning and code that serves a purpose.
+          </p>
+
           <div className="facts">
             <div className="card">
               <GraduationCap />
