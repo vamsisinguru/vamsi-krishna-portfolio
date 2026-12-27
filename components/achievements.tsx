@@ -2,7 +2,7 @@
 
 import { Component, useRef, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { useInView } from "framer-motion";
+import { motion, useInView } from "framer-motion";
 import { CalendarDays, User } from "lucide-react";
 import CricketCard from "./cricket-card";
 
@@ -81,14 +81,20 @@ export default function Achievements({ still }: { still: boolean }) {
       <div>
         <h4 className="journey-title">My hackathon journey</h4>
         <p className="journey-intro">About one month on a healthcare-focused technology project.</p>
-        <ol className="journey">
+        <motion.ol
+          className="journey"
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ staggerChildren: 0.18 }}
+        >
           {journey.map(step => (
-            <li key={step.title}>
+            <motion.li data-reveal key={step.title} variants={{ hidden: { opacity: 0, x: 36 }, show: { opacity: 1, x: 0 } }}>
               <strong>{step.title}</strong>
               {step.note && <span>{step.note}</span>}
-            </li>
+            </motion.li>
           ))}
-        </ol>
+        </motion.ol>
       </div>
 
       <div className="awards-wide">

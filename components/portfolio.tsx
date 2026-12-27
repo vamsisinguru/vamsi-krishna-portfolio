@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Image from "next/image";
-import { motion, MotionConfig, useReducedMotion, useScroll } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import {
   ArrowDown,
   ArrowUp,
@@ -25,6 +25,7 @@ import BrickGame from "./brick-game";
 import CarsDemo from "./cars-demo";
 import GuardDemo from "./guard-demo";
 import ParticlePortrait from "./particle-portrait";
+import { Heading, PageWipe, Reveal, Unveil } from "./transitions";
 import {
   email,
   experience,
@@ -45,30 +46,6 @@ import {
 const INTRO_TIME = 2300;
 
 /* ---------- small pieces ---------- */
-
-// Fades its content up the first time it scrolls into view.
-function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y: 36 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.7, delay, ease: [0.2, 0.8, 0.2, 1] }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-function Heading({ eyebrow, title }: { eyebrow: string; title: string }) {
-  return (
-    <Reveal className="heading">
-      <span className="eyebrow">{eyebrow}</span>
-      <h2>{title}</h2>
-    </Reveal>
-  );
-}
 
 function Pills({ items }: { items: string[] }) {
   return (
@@ -206,6 +183,15 @@ export default function Portfolio() {
   const still = useReducedMotion() ?? false;
   const { scrollYProgress } = useScroll();
 
+  // As you scroll away from the opening screen, the portrait and title drift apart.
+  const hero = useRef<HTMLElement>(null);
+  const { scrollYProgress: leaving } = useScroll({ target: hero, offset: ["start start", "end start"] });
+  const artY = useTransform(leaving, [0, 1], [0, 180]);
+  const artScale = useTransform(leaving, [0, 1], [1, 1.12]);
+  const artFade = useTransform(leaving, [0, 0.9], [1, 0.1]);
+  const textY = useTransform(leaving, [0, 1], [0, -110]);
+  const textFade = useTransform(leaving, [0, 0.65], [1, 0]);
+
   // Highlights the link for the section in the middle of the screen.
   useEffect(() => {
     const watcher = new IntersectionObserver(
@@ -237,6 +223,7 @@ export default function Portfolio() {
   return (
     <MotionConfig reducedMotion="user">
       <Intro />
+      <PageWipe />
 
       <header className={active === "home" ? "topbar" : "topbar topbar-solid"}>
         <div className="brand">
@@ -247,7 +234,14 @@ export default function Portfolio() {
           </p>
         </div>
 
-        <nav className="nav" aria-label="Sections">{links}</nav>
+        <motion.nav className="nav" aria-label="Sections" layoutRoot>
+          {sections.map(s => (
+            <a key={s.id} href={`#${s.id}`} aria-current={active === s.id ? "true" : undefined}>
+              {s.label}
+              {active === s.id && <motion.i layoutId="nav-line" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
+            </a>
+          ))}
+        </motion.nav>
 
         <button
           type="button"
@@ -261,20 +255,36 @@ export default function Portfolio() {
         <motion.i className="progress" style={{ scaleX: scrollYProgress }} />
       </header>
 
-      {menuOpen && (
-        <nav className="menu" aria-label="Sections menu">
-          {links}
-          <a href={resume} target="_blank" rel="noreferrer">Resume</a>
-        </nav>
-      )}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.nav
+            data-reveal
+            className="menu"
+            aria-label="Sections menu"
+            initial={{ clipPath: "circle(0% at 92% 6%)" }}
+            animate={{ clipPath: "circle(150% at 92% 6%)" }}
+            exit={{ clipPath: "circle(0% at 92% 6%)" }}
+            transition={{ duration: 0.6, ease: [0.76, 0, 0.24, 1] }}
+          >
+            {links}
+            <a href={resume} target="_blank" rel="noreferrer">Resume</a>
+          </motion.nav>
+        )}
+      </AnimatePresence>
 
       <main>
-        <section id="home" className="hero">
-          <ParticlePortrait delay={INTRO_TIME} />
-          <div className="hero-text">
+        <section id="home" className="hero" ref={hero}>
+          <motion.div data-reveal className="hero-art" style={{ y: artY, scale: artScale, opacity: artFade }}>
+            <ParticlePortrait delay={INTRO_TIME} />
+          </motion.div>
+          <motion.div data-reveal className="hero-text" style={{ y: textY, opacity: textFade }}>
             <h1>
-              <span className="sr-only">{fullName}, </span>
-              PORTFOLIO
+              <span className="sr-only">{fullName}, Portfolio</span>
+              {[..."PORTFOLIO"].map((letter, i) => (
+                <span className="letter" aria-hidden="true" key={i} style={{ "--i": i } as CSSProperties}>
+                  {letter}
+                </span>
+              ))}
             </h1>
             <div className="hero-row">
               <div>
@@ -293,13 +303,13 @@ export default function Portfolio() {
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </section>
 
         <section id="about" className="block">
           <div className="split">
             <Heading eyebrow="ABOUT ME" title="Intro" />
-            <Reveal className="panel" delay={0.1}>
+            <Reveal className="panel" delay={0.1} from="right">
               <p className="large-copy">
                 I&apos;m a <span>Python developer</span> and Computer Science graduate from Parul University, turning ideas into working software.
               </p>
@@ -318,7 +328,7 @@ export default function Portfolio() {
           </div>
 
           <div className="about-grid">
-            <Reveal className="photo">
+            <Reveal className="photo" from="left">
               <Image src="/profile.jpg" alt={fullName} width={1086} height={1448} sizes="(max-width: 819px) 90vw, 320px" />
             </Reveal>
             <Reveal className="facts" delay={0.1}>
@@ -361,7 +371,7 @@ export default function Portfolio() {
           <ol className="rows">
             {pythonWork.map((item, i) => (
               <li key={item.title}>
-                <Reveal className="row" delay={i * 0.06}>
+                <Reveal className="row" delay={i * 0.08} from="left">
                   <small>0{i + 1}</small>
                   <h3>{item.title}</h3>
                   <p>{item.text}</p>
@@ -375,8 +385,10 @@ export default function Portfolio() {
           <Heading eyebrow="MY WORK" title="Featured projects" />
           {projects.map(item => (
             <article className="project" key={item.number}>
-              <Reveal className="project-art">
-                <ProjectVisual kind={item.visual} />
+              <div className="project-art">
+                <Unveil>
+                  <ProjectVisual kind={item.visual} />
+                </Unveil>
                 <div className="highlights">
                   {item.highlights.map(fact => (
                     <div key={fact.label}>
@@ -385,8 +397,8 @@ export default function Portfolio() {
                     </div>
                   ))}
                 </div>
-              </Reveal>
-              <Reveal className="project-text" delay={0.12}>
+              </div>
+              <Reveal className="project-text" delay={0.15}>
                 <span className="eyebrow">{item.number} · {item.type}</span>
                 <h3 className="glitch" data-text={item.name}>{item.name}</h3>
                 <p className="project-summary">{item.summary}</p>
@@ -433,7 +445,7 @@ export default function Portfolio() {
           <ol className="rows">
             {experience.map(item => (
               <li key={item.place}>
-                <Reveal className="row row-job">
+                <Reveal className="row row-job" from="left">
                   <small>{item.date}</small>
                   <div>
                     <h3>{item.role}</h3>

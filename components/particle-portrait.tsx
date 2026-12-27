@@ -35,7 +35,7 @@ export default function ParticlePortrait({ delay }: { delay: number }) {
     // Works out where every dot belongs, for the current screen size.
     const build = () => {
       if (!image.complete || !image.naturalWidth) return;
-      const box = canvas.getBoundingClientRect();
+      const box = { width: canvas.clientWidth, height: canvas.clientHeight };
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       width = box.width;
       height = box.height;
@@ -146,8 +146,9 @@ export default function ParticlePortrait({ delay }: { delay: number }) {
 
     const onMove = (e: PointerEvent) => {
       const box = canvas.getBoundingClientRect();
-      pointer.x = e.clientX - box.left;
-      pointer.y = e.clientY - box.top;
+      const scale = box.width / width || 1;
+      pointer.x = (e.clientX - box.left) / scale;
+      pointer.y = (e.clientY - box.top) / scale;
       wake();
     };
     const onLeave = () => {
